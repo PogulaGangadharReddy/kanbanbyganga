@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Deals CRM · Kanban Dashboard</title>
+  <style>
+    :root{
+      --bg: #0b1020;
+      --panel: rgba(255,255,255,0.08);
+      --panel-strong: rgba(255,255,255,0.14);
+      --text: #e8ecf1;
+      --muted:#a9b3c7;
+      --accent:#7c4dff;
+      --accent-2:#00e6a7;
+      --danger:#ff4d6d;
+      --warn:#ffb703;
+      --success:#00d47e;
+      --glow: 0 10px 25px rgba(124,77,255,.35), 0 0 60px rgba(0,230,167,.2);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 10% -20%, rgba(124,77,255,.25), transparent 60%),
+                  radial-gradient(1600px 800px at 110% 120%, rgba(0,230,167,.18), transparent 60%),
+                  linear-gradient(180deg, #0a0f1d 0%, #0c1226 100%);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:5; backdrop-filter:saturate(160%) blur(10px);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .wrap{max-width:1400px; margin:0 auto; padding:16px 20px;}
+    .title{
+      display:flex; align-items:center; gap:14px;
+    }
+    .logo{width:36px; height:36px; border-radius:12px; background:
+      conic-gradient(from 180deg at 50% 50%, var(--accent), var(--accent-2), var(--accent));
+      box-shadow: var(--glow); position:relative; overflow:hidden;
+    }
+    .logo::after{content:""; position:absolute; inset:0; background:linear-gradient(120deg, rgba(255,255,255,.25), transparent 40%);
+      transform:translateX(-100%); animation: shine 4s ease-in-out infinite;}
+    @keyframes shine{50%{transform:translateX(0)} 100%{transform:translateX(100%)}}
+    h1{font-size:clamp(18px, 2.6vw, 28px); margin:0; letter-spacing:.3px}
+    .muted{color:var(--muted)}
+
+    .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+    .btn{
+      appearance:none; border:1px solid rgba(255,255,255,.14); color:var(--text);
+      background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02));
+      padding:10px 14px; border-radius:14px; cursor:pointer; font-weight:600;
+      transition:transform .08s ease, box-shadow .2s ease, background .2s; position:relative; overflow:hidden;
+    }
+    .btn:hover{transform:translateY(-1px); box-shadow: var(--glow)}
+    .btn:active{transform:translateY(0)}
+    .btn--primary{border-color:rgba(124,77,255,.6); box-shadow: inset 0 0 0 1px rgba(124,77,255,.35);}
+    .btn--danger{border-color:rgba(255,77,109,.45);}
+    .btn--ghost{background:transparent}
+
+    /* Board */
+    .board{display:grid; grid-template-columns: repeat(5, 1fr); gap:14px; padding:18px;}
+    .column{
+      background: var(--panel); border:1px solid rgba(255,255,255,.10); border-radius:18px; min-height:300px;
+      display:flex; flex-direction:column; overflow:hidden; position:relative;
+    }
+    .column header{position:relative; inset:auto; background:none; border:none; backdrop-filter:none}
+    .col-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px; border-bottom:1px solid rgba(255,255,255,.08)}
+    .col-title{font-weight:800; letter-spacing:.4px}
+    .count{font-size:12px; color:var(--muted); background:rgba(255,255,255,.08); padding:4px 8px; border-radius:999px}
+    .dropzone{flex:1; padding:12px; display:flex; flex-direction:column; gap:10px}
+    .dropzone.highlight{outline:2px dashed rgba(255,255,255,.25); outline-offset:-6px; box-shadow: inset 0 0 0 2px rgba(124,77,255,.25)}
+
+    /* Card */
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+      border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:12px; cursor:grab;
+      display:grid; grid-template-columns: 1fr auto; gap:8px; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+      transition: transform .12s ease, box-shadow .2s ease, border-color .2s; position:relative;
+    }
+    .card:hover{transform:translateY(-2px); box-shadow: 0 10px 30px rgba(124,77,255,.18)}
+    .card:active{cursor:grabbing}
+    .card .name{font-weight:700}
+    .card .meta{font-size:12px; color:var(--muted)}
+    .badge{font-size:11px; padding:4px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.18); align-self:start}
+    .badge.value{background:rgba(0,230,167,.10); color:#adffe8; border-color:rgba(0,230,167,.35)}
+
+    .actions{grid-column:1/-1; display:flex; gap:8px; justify-content:flex-end}
+    .icon-btn{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:10px; padding:6px 8px; cursor:pointer}
+    .icon-btn:hover{background:rgba(255,255,255,.12)}
+    .icon{width:16px; height:16px; display:inline-block}
+
+    /* Modal */
+    .modal-backdrop{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:20}
+    .modal{width:min(520px, 92vw); background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06)); border:1px solid rgba(255,255,255,.18); border-radius:20px; box-shadow: var(--glow); padding:16px}
+    .modal h3{margin:6px 6px 12px 6px}
+    .form{display:grid; gap:10px}
+    .field{display:grid; gap:6px}
+    label{font-size:13px; color:var(--muted)}
+    input, select, textarea{
+      width:100%; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.08); color:var(--text); outline:none; transition:border .2s, box-shadow .2s
+    }
+    input:focus, select:focus, textarea:focus{border-color:rgba(124,77,255,.6); box-shadow: 0 0 0 3px rgba(124,77,255,.25)}
+    .modal-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:6px}
+
+    /* Toast */
+    .toast{position:fixed; right:16px; bottom:16px; display:grid; gap:10px; z-index:25}
+    .toast .item{background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); padding:10px 12px; border-radius:12px}
+
+    /* Canvas confetti */
+    canvas#confetti{position:fixed; inset:0; pointer-events:none; z-index:30}
+
+    /* Shiny ring for primary actions */
+    .btn--ring{box-shadow: 0 0 0 0 rgba(124,77,255,.6); animation: ring 2s infinite}
+    @keyframes ring{
+      0%{box-shadow:0 0 0 0 rgba(124,77,255,.45)}
+      70%{box-shadow:0 0 0 14px rgba(124,77,255,0)}
+      100%{box-shadow:0 0 0 0 rgba(124,77,255,0)}
+    }
+
+    /* Failure shake */
+    .shake{animation: shake .5s linear}
+    @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+
+    /* Responsive */
+    @media (max-width: 1100px){.board{grid-template-columns: repeat(3,1fr)}}
+    @media (max-width: 760px){.board{grid-template-columns: repeat(2,1fr)}}
+    @media (max-width: 540px){.board{grid-template-columns: 1fr}}
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Deals CRM — Kanban Dashboard</h1>
+          <div class="muted">Track leads across stages. Add ✨ edit ✏️ delete 🗑️, drag to move between columns. LocalStorage powered.</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="addDealBtn" class="btn btn--primary btn--ring">➕ Add Deal</button>
+        <button id="exportBtn" class="btn">⬇️ Export JSON</button>
+        <button id="importBtn" class="btn">⬆️ Import JSON</button>
+        <button id="clearBtn" class="btn btn--danger">🧹 Clear Board</button>
+        <span class="muted" style="align-self:center">Tip: drop a card in <b>Won</b> for confetti 🎉 or <b>Lost</b> for a buzzer 🚫</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="board" class="board" aria-label="Deals Board">
+      <!-- Columns will be injected here -->
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal">
+      <h3 id="modalTitle">Add Deal</h3>
+      <div class="form">
+        <div class="field"><label for="dealName">Deal name</label><input id="dealName" placeholder="Acme Corp - Website Revamp"/></div>
+        <div class="field"><label for="dealValue">Value (USD)</label><input id="dealValue" type="number" min="0" step="100" placeholder="5000"/></div>
+        <div class="field"><label for="dealOwner">Owner</label><input id="dealOwner" placeholder="Alex"/></div>
+        <div class="field"><label for="dealNotes">Notes</label><textarea id="dealNotes" rows="3" placeholder="Key stakeholders, next steps..."></textarea></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn--ghost" id="cancelModal">Cancel</button>
+        <button class="btn btn--primary" id="saveModal">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <script>
+  // ----- Utility: Local Storage -----
+  const LS_KEY = 'dealsCRM_v1';
+  const STAGES = [
+    { id:'lead', label:'Lead'},
+    { id:'qualified', label:'Qualified'},
+    { id:'proposal', label:'Proposal'},
+    { id:'won', label:'Won'},
+    { id:'lost', label:'Lost'}
+  ];
+
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+  function loadDeals(){
+    try{ const raw = localStorage.getItem(LS_KEY); if(!raw) return seedDeals();
+      return JSON.parse(raw);
+    }catch(e){ console.warn('Bad storage. Reset.', e); return seedDeals(); }
+  }
+  function saveDeals(deals){ localStorage.setItem(LS_KEY, JSON.stringify(deals)); }
+  function seedDeals(){
+    const sample=[
+      {id:cid(), name:'Acme Corp Website', value:12000, owner:'Alex', notes:'Needs proposal by Friday', stage:'lead', createdAt:Date.now()},
+      {id:cid(), name:'Globex Mobile App', value:48000, owner:'Priya', notes:'Demo booked', stage:'qualified', createdAt:Date.now()},
+      {id:cid(), name:'Umbrella Security Audit', value:18000, owner:'Sam', notes:'Awaiting scope', stage:'proposal', createdAt:Date.now()}
+    ];
+    saveDeals(sample); return sample;
+  }
+  function cid(){ return Math.random().toString(36).slice(2,9); }
+
+  let DEALS = loadDeals();
+
+  // ----- Sounds (Web Audio) -----
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function beep(freq=880, dur=160, type='sine', vol=.05){
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol; o.connect(g); g.connect(audioCtx.destination);
+    o.start(); setTimeout(()=>{o.stop();}, dur);
+  }
+  function bell(){ // pleasant double chime
+    beep(880,160,'sine',.06); setTimeout(()=>beep(1320,200,'triangle',.06), 160);
+  }
+  function ring(){ // subtle ring when moving stages
+    [0,120,240].forEach((t,i)=> setTimeout(()=>beep(900+i*80,120,'sine',.04), t));
+  }
+  function buzzer(){ // failure
+    const t=[0,80,160,240,320]; t.forEach((d,i)=> setTimeout(()=>beep(200+i*20,80,'square',.07), d));
+  }
+
+  // ----- Confetti -----
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  function resizeCanvas(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+  window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+  let confettiPieces=[]; let confettiTimer=null;
+  function launchConfetti(x=innerWidth/2, y=60){
+    confettiPieces = Array.from({length: 150}, () => ({
+      x: x + (Math.random()*120 - 60), y: y + (Math.random()*40 - 20),
+      vx: (Math.random()-0.5)*4, vy: Math.random()*-6 - 3,
+      g: .12 + Math.random()*0.08, r: Math.random()*Math.PI, s: 6+Math.random()*6,
+      c: `hsl(${Math.floor(Math.random()*360)}, 90%, 60%)`
+    }));
+    if(confettiTimer) cancelAnimationFrame(confettiTimer);
+    const tick=()=>{
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      confettiPieces.forEach(p=>{
+        p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += 0.1;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+        ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);
+        ctx.restore();
+      });
+      confettiPieces = confettiPieces.filter(p=> p.y < innerHeight + 20);
+      if(confettiPieces.length){ confettiTimer=requestAnimationFrame(tick); }
+    };
+    tick();
+  }
+
+  // ----- Render Board -----
+  const boardEl = document.getElementById('board');
+  function render(){
+    boardEl.innerHTML = '';
+    STAGES.forEach(stage => {
+      const col = document.createElement('section');
+      col.className='column'; col.dataset.stage=stage.id;
+      col.innerHTML = `
+        <div class="col-head">
+          <div class="col-title">${stage.label}</div>
+          <div class="count" id="count-${stage.id}">0</div>
+        </div>
+        <div class="dropzone" role="list" aria-label="${stage.label}" data-stage="${stage.id}"></div>
+      `;
+      boardEl.appendChild(col);
+    });
+
+    DEALS.forEach(d => addCardToColumn(d));
+    updateCounts();
+    bindDnD();
+  }
+
+  function updateCounts(){
+    STAGES.forEach(s=>{
+      const c = DEALS.filter(d=>d.stage===s.id).length; const el = document.getElementById('count-'+s.id);
+      if(el) el.textContent = c;
+    })
+  }
+
+  function addCardToColumn(deal){
+    const dz = boardEl.querySelector(`.dropzone[data-stage="${deal.stage}"]`);
+    if(!dz) return;
+    const card = document.createElement('article');
+    card.className='card'; card.draggable = true; card.dataset.id=deal.id;
+    card.innerHTML = `
+      <div>
+        <div class="name">${escapeHtml(deal.name)}</div>
+        <div class="meta">Owner: ${escapeHtml(deal.owner || '-')}</div>
+      </div>
+      <div class="badge value">$${Number(deal.value||0).toLocaleString()}</div>
+      <div class="actions">
+        <button class="icon-btn" data-act="edit" title="Edit">✏️</button>
+        <button class="icon-btn" data-act="delete" title="Delete">🗑️</button>
+      </div>
+    `;
+    card.addEventListener('click', (e)=>{
+      const act = e.target?.dataset?.act;
+      if(act==='edit'){ openModal('edit', deal.id); e.stopPropagation(); }
+      if(act==='delete'){ deleteDeal(deal.id); e.stopPropagation(); }
+    });
+    dz.appendChild(card);
+  }
+
+  function escapeHtml(str=''){
+    return str.replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[s]));
+  }
+
+  // ----- DnD -----
+  function bindDnD(){
+    $$('.card').forEach(card=>{
+      card.addEventListener('dragstart', ev=>{
+        ev.dataTransfer.setData('text/plain', card.dataset.id);
+        setTimeout(()=> card.style.opacity=.6, 0);
+      });
+      card.addEventListener('dragend', ()=> card.style.opacity='');
+    });
+
+    $$('.dropzone').forEach(zone=>{
+      zone.addEventListener('dragover', e=>{ e.preventDefault(); zone.classList.add('highlight'); });
+      zone.addEventListener('dragleave', ()=> zone.classList.remove('highlight'));
+      zone.addEventListener('drop', e=>{
+        e.preventDefault(); zone.classList.remove('highlight');
+        const id = e.dataTransfer.getData('text/plain');
+        moveDealToStage(id, zone.dataset.stage, e.clientX, e.clientY);
+      });
+    });
+  }
+
+  function moveDealToStage(id, stage, cx = innerWidth/2, cy = 60){
+    const idx = DEALS.findIndex(d=>d.id===id); if(idx<0) return;
+    DEALS[idx].stage = stage; saveDeals(DEALS); render(); updateCounts(); ring();
+    if(stage==='won'){ launchConfetti(cx, cy); toast('Deal won! 🎉'); bell(); }
+    if(stage==='lost'){ toast('Deal marked lost.'); buzzer(); document.body.classList.add('shake'); setTimeout(()=>document.body.classList.remove('shake'), 520); }
+  }
+
+  // ----- CRUD -----
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const dealName = document.getElementById('dealName');
+  const dealValue = document.getElementById('dealValue');
+  const dealOwner = document.getElementById('dealOwner');
+  const dealNotes = document.getElementById('dealNotes');
+  const modalTitle = document.getElementById('modalTitle');
+  let editingId = null;
+
+  function openModal(mode='add', id=null){
+    modalBackdrop.style.display='flex'; modalBackdrop.setAttribute('aria-hidden','false');
+    if(mode==='add'){
+      modalTitle.textContent='Add Deal'; editingId=null; dealName.value=''; dealValue.value=''; dealOwner.value=''; dealNotes.value='';
+    } else {
+      modalTitle.textContent='Edit Deal'; editingId=id; const d = DEALS.find(x=>x.id===id); if(!d) return closeModal();
+      dealName.value=d.name||''; dealValue.value=d.value||''; dealOwner.value=d.owner||''; dealNotes.value=d.notes||'';
+    }
+    setTimeout(()=> dealName.focus(), 30);
+  }
+  function closeModal(){ modalBackdrop.style.display='none'; modalBackdrop.setAttribute('aria-hidden','true'); }
+
+  document.getElementById('addDealBtn').addEventListener('click', ()=> openModal('add'));
+  document.getElementById('cancelModal').addEventListener('click', closeModal);
+  document.getElementById('saveModal').addEventListener('click', ()=>{
+    const payload = {
+      name: dealName.value.trim(),
+      value: Number(dealValue.value||0),
+      owner: dealOwner.value.trim(),
+      notes: dealNotes.value.trim()
+    };
+    if(!payload.name){ toast('Please enter a deal name.'); buzzer(); return; }
+
+    if(editingId){ // update
+      const idx = DEALS.findIndex(d=>d.id===editingId); if(idx<0) return closeModal();
+      DEALS[idx] = {...DEALS[idx], ...payload};
+      saveDeals(DEALS); toast('Deal updated ✨'); ring();
+    } else { // create
+      const d = {id: cid(), stage:'lead', createdAt: Date.now(), ...payload};
+      DEALS.push(d); saveDeals(DEALS); toast('Deal added ➕'); bell();
+    }
+    render(); closeModal();
+  });
+
+  function deleteDeal(id){
+    const d = DEALS.find(x=>x.id===id); if(!d) return;
+    if(confirm(`Delete deal "${d.name}"?`)){
+      DEALS = DEALS.filter(x=>x.id!==id); saveDeals(DEALS); render(); toast('Deal deleted 🗑️');
+    }
+  }
+
+  // ----- Import / Export / Clear -----
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const data = JSON.stringify(DEALS, null, 2);
+    const blob = new Blob([data], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='deals.json'; a.click(); URL.revokeObjectURL(url);
+    toast('Exported deals ✅'); bell();
+  });
+
+  document.getElementById('importBtn').addEventListener('click', ()=>{
+    const inp = document.createElement('input'); inp.type='file'; inp.accept='application/json';
+    inp.addEventListener('change', ()=>{
+      const f = inp.files[0]; if(!f) return; const reader = new FileReader();
+      reader.onload = ()=>{
+        try{ const arr = JSON.parse(reader.result);
+          if(!Array.isArray(arr)) throw new Error('Invalid JSON');
+          // Basic validation
+          const safe = arr.map(x=>({
+            id: String(x.id||cid()),
+            name: String(x.name||'Untitled'),
+            value: Number(x.value||0),
+            owner: String(x.owner||''),
+            notes: String(x.notes||''),
+            stage: STAGES.some(s=>s.id===x.stage)? x.stage : 'lead',
+            createdAt: Number(x.createdAt||Date.now())
+          }));
+          DEALS = safe; saveDeals(DEALS); render(); toast('Imported deals 📥'); ring();
+        }catch(e){ toast('Import failed ❌'); buzzer(); }
+      };
+      reader.readAsText(f);
+    });
+    inp.click();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    if(confirm('Clear all deals?')){ DEALS=[]; saveDeals(DEALS); render(); toast('Board cleared 🧹'); }
+  });
+
+  // ----- Toast -----
+  const toastEl = document.getElementById('toast');
+  function toast(msg){
+    const item = document.createElement('div'); item.className='item'; item.textContent = msg; toastEl.appendChild(item);
+    setTimeout(()=>{ item.style.opacity='0'; item.style.transform='translateY(6px)'; item.style.transition='all .3s'; }, 1800);
+    setTimeout(()=> item.remove(), 2200);
+  }
+
+  // ----- Init -----
+  render();
+
+  // Accessibility: close modal on ESC / click outside
+  modalBackdrop.addEventListener('click', (e)=>{ if(e.target===modalBackdrop) closeModal(); });
+  window.addEventListener('keydown', (e)=>{ if(e.key==='Escape' && modalBackdrop.getAttribute('aria-hidden')==='false') closeModal(); });
+
+  </script>
+</body>
+</html>
